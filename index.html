@@ -1,0 +1,1287 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Bazar UMKM - Kajian Akbar 05 Desember 2026</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid #e2e8f0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation & Hero Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-4 gap-3">
+        <!-- Brand & Event Title -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/50 shrink-0 mt-0.5 sm:mt-0">
+            <i data-lucide="store" class="w-6 h-6 text-white"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white uppercase">
+                LIST PENDAFTARAN BAZAR UMKM
+              </h1>
+              <!-- Sync Status Indicator (Tanpa tombol pengaturan DB) -->
+              <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="sync-text">Tersinkronisasi</span>
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 font-medium flex items-center gap-1.5 mt-0.5">
+              <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Kajian Akbar • Sabtu, 05 Desember 2026</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 self-start md:self-auto w-full md:w-auto">
+          <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Dashboard Monitoring</span>
+          </button>
+          <button onclick="switchTab('peserta')" id="tab-btn-peserta" class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span>Data Peserta & Lapak</span>
+            <span id="nav-count-badge" class="ml-0.5 px-1.5 py-0.2 rounded-md text-[11px] bg-slate-700 text-slate-200">56</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ========================================== -->
+    <!-- VIEW 1: DASHBOARD MONITORING               -->
+    <!-- ========================================== -->
+    <section id="view-dashboard" class="space-y-6">
+      
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1: Total UMKM -->
+        <div class="glass-card rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Peserta UMKM</span>
+            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+              <i data-lucide="store" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="kpi-total-peserta" class="text-3xl font-extrabold text-slate-900">56</span>
+            <span class="text-xs font-semibold text-slate-500">Lapak Terdaftar</span>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>Tarif Standar Lapak</span>
+            <span class="font-bold text-slate-700">Rp 10.000 / UMKM</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: Total Pemasukan Terkumpul -->
+        <div class="glass-card rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow border-l-4 border-l-emerald-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Pemasukan Terkumpul</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="kpi-total-dana" class="text-2xl sm:text-3xl font-extrabold text-emerald-600">Rp 430.000</span>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500">Target Maksimal</span>
+            <span id="kpi-target-dana" class="font-bold text-slate-700">Rp 560.000</span>
+          </div>
+        </div>
+
+        <!-- KPI 3: Rasio Pelunasan -->
+        <div class="glass-card rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Status Pelunasan</span>
+            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline justify-between">
+            <div>
+              <span id="kpi-lunas-count" class="text-3xl font-extrabold text-slate-900">43</span>
+              <span class="text-xs font-semibold text-emerald-600 ml-1">Lunas</span>
+            </div>
+            <span id="kpi-lunas-pct" class="text-sm font-extrabold px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700">76.8%</span>
+          </div>
+          <div class="mt-3">
+            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+              <div id="kpi-progress-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 76.8%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI 4: Belum Lunas / Sisa Tagihan -->
+        <div class="glass-card rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow border-l-4 border-l-amber-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Belum Lunas / Piutang</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="clock-alert" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="kpi-sisa-dana" class="text-2xl sm:text-3xl font-extrabold text-amber-600">Rp 130.000</span>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500">Peserta Belum Bayar</span>
+            <span id="kpi-belum-count" class="font-bold text-amber-700">13 UMKM</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Chart 1: Proporsi Pembayaran (Donut) -->
+        <div class="lg:col-span-4 glass-card rounded-2xl p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Proporsi Status Pembayaran</h2>
+              <p class="text-xs text-slate-500">Perbandingan Lunas vs Belum Bayar</p>
+            </div>
+            <span class="p-2 rounded-lg bg-slate-50 text-slate-500">
+              <i data-lucide="pie-chart" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="relative flex-1 min-h-[230px] flex items-center justify-center">
+            <canvas id="chartPayment"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Distribusi Kategori Produk (Horizontal Bar) -->
+        <div class="lg:col-span-8 glass-card rounded-2xl p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Distribusi Kategori Jualan UMKM</h2>
+              <p class="text-xs text-slate-500">Klasifikasi otomatis berdasarkan jenis produk yang didaftarkan</p>
+            </div>
+            <span class="p-2 rounded-lg bg-slate-50 text-slate-500">
+              <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="relative flex-1 min-h-[230px]">
+            <canvas id="chartCategory"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Wilayah Chart & Pantauan Prioritas Belum Lunas -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Chart 3: Top Wilayah / Alamat -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Sebaran Wilayah / Blok Terbanyak</h2>
+              <p class="text-xs text-slate-500">Asal domisili peserta bazar</p>
+            </div>
+            <span class="p-2 rounded-lg bg-slate-50 text-slate-500">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="relative flex-1 min-h-[280px]">
+            <canvas id="chartLocation"></canvas>
+          </div>
+        </div>
+
+        <!-- Daftar Pantauan Prioritas (Belum Lunas) -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 shadow-sm flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-slate-900">Pantauan Prioritas: Belum Lunas</h2>
+                <span id="unpaid-badge-header" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">13 Peserta</span>
+              </div>
+              <p class="text-xs text-slate-500">Klik tombol konfirmasi jika peserta sudah melunasi iuran Rp 10.000 di lapangan</p>
+            </div>
+            <button onclick="switchTab('peserta', 'belum')" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1 self-start sm:self-auto">
+              <span>Lihat Semua di Tabel</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div id="unpaid-priority-list" class="divide-y divide-slate-100 max-h-[310px] overflow-y-auto pr-1">
+            <!-- Diisi dinamis oleh JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- VIEW 2: DATA PESERTA & LAPAK (CRUD)        -->
+    <!-- ========================================== -->
+    <section id="view-peserta" class="hidden space-y-5">
+      
+      <!-- Toolbar Pencarian, Filter & Aksi -->
+      <div class="glass-card rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Search Input -->
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="search-input" oninput="renderTable()" placeholder="Cari nama, alamat, jualan, atau no HP..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all" />
+          </div>
+
+          <!-- Filters & Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-status" onchange="renderTable()" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:border-emerald-500">
+              <option value="all">Semua Status Bayar</option>
+              <option value="lunas">Sudah Lunas (Rp 10.000)</option>
+              <option value="belum">Belum Lunas</option>
+            </select>
+
+            <select id="filter-category" onchange="renderTable()" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:border-emerald-500">
+              <option value="all">Semua Kategori Jualan</option>
+              <option value="Minuman & Es">Minuman & Es</option>
+              <option value="Cemilan & Gorengan">Cemilan & Gorengan</option>
+              <option value="Dimsum & Siomay">Dimsum & Siomay</option>
+              <option value="Makanan Berat">Makanan Berat</option>
+              <option value="Pakaian & Aksesoris">Pakaian & Aksesoris</option>
+              <option value="Sembako & Jasa">Sembako & Jasa</option>
+            </select>
+
+            <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-semibold transition-colors">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Export CSV</span>
+            </button>
+
+            <button onclick="openModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm shadow-emerald-600/20 transition-all">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Peserta</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Info Ringkas Hasil Filter -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
+          <span id="table-result-info">Menampilkan 56 dari 56 peserta terdaftar</span>
+          <span class="text-slate-400">Tip: Klik badge status pembayaran pada tabel untuk ubah Lunas / Belum Lunas secara cepat</span>
+        </div>
+      </div>
+
+      <!-- Tabel Peserta -->
+      <div class="glass-card rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+                <th class="py-3.5 px-4 font-bold w-12 text-center">No</th>
+                <th class="py-3.5 px-4 font-bold">Nama Peserta</th>
+                <th class="py-3.5 px-4 font-bold">Alamat / Blok</th>
+                <th class="py-3.5 px-4 font-bold">Jenis Jualan</th>
+                <th class="py-3.5 px-4 font-bold">Keterangan / Status</th>
+                <th class="py-3.5 px-4 font-bold">No. HP</th>
+                <th class="py-3.5 px-4 font-bold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="peserta-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Diisi dinamis oleh JS -->
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden py-12 px-4 text-center">
+          <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="search-x" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-sm font-bold text-slate-800">Data peserta tidak ditemukan</h3>
+          <p class="text-xs text-slate-500 mt-1">Coba ubah kata kunci pencarian atau reset filter yang dipilih.</p>
+          <button onclick="resetFilters()" class="mt-3 px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl hover:bg-slate-800">
+            Reset Pencarian & Filter
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p class="font-medium">Panitia Bazar UMKM • Kajian Akbar 05 Desember 2026</p>
+      <p>Sistem Monitoring & Pendataan Lapak Terpadu</p>
+    </div>
+  </footer>
+
+  <!-- ========================================== -->
+  <!-- MODAL TAMBAH / EDIT PESERTA                -->
+  <!-- ========================================== -->
+  <div id="peserta-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+          </div>
+          <h3 id="modal-title" class="font-bold text-base">Tambah Peserta Bazar</h3>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="peserta-form" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="form-id" />
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nama Peserta / Lapak <span class="text-red-500">*</span></label>
+          <input type="text" id="form-nama" required placeholder="Contoh: Ibu Siti / Warung Berkah" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Alamat / Blok <span class="text-red-500">*</span></label>
+          <input type="text" id="form-alamat" required placeholder="Contoh: Papandayan A4/13 atau Pancer" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Jenis Jualan <span class="text-red-500">*</span></label>
+          <input type="text" id="form-jualan" required placeholder="Contoh: Dimsum, Es Teh Manis, Gorengan" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Status Pembayaran</label>
+            <select id="form-status" onchange="toggleCustomNominal()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+              <option value="lunas">Lunas (Rp 10.000)</option>
+              <option value="belum">Belum Lunas (Rp 0)</option>
+              <option value="custom">Nominal Custom...</option>
+            </select>
+          </div>
+
+          <div id="custom-nominal-wrapper" class="hidden">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nominal (Rp)</label>
+            <input type="number" id="form-nominal" min="0" step="1000" value="10000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+
+          <div id="nohp-wrapper">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">No. HP / WhatsApp</label>
+            <input type="text" id="form-nohp" placeholder="Contoh: 081234567890" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+            Batal
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
+            Simpan Data
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL KONFIRMASI HAPUS (PENGGANTI CONFIRM)  -->
+  <!-- ========================================== -->
+  <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-100 p-6 text-center">
+      <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-bold text-slate-900">Hapus Data Peserta?</h3>
+      <p id="delete-modal-desc" class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+        Data peserta yang dihapus tidak dapat dikembalikan.
+      </p>
+      <div class="mt-5 flex items-center justify-center gap-2.5">
+        <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+          Batal
+        </button>
+        <button id="confirm-delete-btn" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition-colors">
+          Ya, Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- JAVASCRIPT LOGIC & JSONBIN v3 ENGINE       -->
+  <!-- ========================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * KONFIGURASI DATABASE JSONBIN.IO API V3 (HARDCODED - TANPA UI PENGATURAN)
+     * Isi JSONBIN_BIN_ID dan JSONBIN_API_KEY dengan kredensial akun JSONBin Anda.
+     * Jika masih bernilai placeholder ("YOUR_..."), aplikasi otomatis berjalan
+     * lancar menggunakan localStorage dan langsung sinkron ke JSONBin saat diisi.
+     * =========================================================================
+     */
+    const JSONBIN_BIN_ID = "YOUR_JSONBIN_BIN_ID";
+    const JSONBIN_API_KEY = "YOUR_JSONBIN_MASTER_OR_ACCESS_KEY";
+    const JSONBIN_BASE_URL = "https://api.jsonbin.io/v3/b";
+    const LOCAL_STORAGE_KEY = "bazar_umkm_kajian_akbar_2026_v1";
+
+    // Data Awal Lengkap 56 Peserta Sesuai Tabel Gambar
+    const INITIAL_SEED_DATA = [
+      { id: 1, nama: "Nama Rita", alamat: "Papandayan A4/13", jualan: "Risol / Nasi Cokot dll", nominal: 10000, noHp: "" },
+      { id: 2, nama: "Damael yanti", alamat: "Pancer C15/3", jualan: "mie ayam,soteng,es teler,aneka es dan aneka gorengan", nominal: 10000, noHp: "" },
+      { id: 3, nama: "Gina nur aulia", alamat: "G12 Pancar", jualan: "sushi, moci, dimsum, dll", nominal: 0, noHp: "" },
+      { id: 4, nama: "Lilis", alamat: "Pancer C7/36", jualan: "Kangen water,aneka jajanan aneka bakaran,Es teh manis", nominal: 10000, noHp: "" },
+      { id: 5, nama: "Hikmah", alamat: "Pancer C6/30", jualan: "Aneka bakaran", nominal: 10000, noHp: "" },
+      { id: 6, nama: "Warung Kuproy", alamat: "Ceremai B6/5", jualan: "Es dan Cemilan Berat", nominal: 10000, noHp: "" },
+      { id: 7, nama: "Riri Kirana", alamat: "Papandayan Blok A5-16", jualan: "Siomay, Minuman, Manggo Sago & Alpukat Sago tan", nominal: 0, noHp: "" },
+      { id: 8, nama: "Agus Pujianto", alamat: "Papandayan Blok 10-18", jualan: "Jus dan Es Teh", nominal: 10000, noHp: "" },
+      { id: 9, nama: "Dina", alamat: "Cibadak", jualan: "es teh dinsum tahu pedes", nominal: 10000, noHp: "" },
+      { id: 10, nama: "Iva", alamat: "Ciaruteun ilir", jualan: "Minuman", nominal: 0, noHp: "" },
+      { id: 11, nama: "Abah sukma", alamat: "perumnas dramaga", jualan: "lumpia basah dan es", nominal: 10000, noHp: "" },
+      { id: 12, nama: "Yanti", alamat: "perumnas dramaga", jualan: "Es jeli salju", nominal: 10000, noHp: "" },
+      { id: 13, nama: "Rusdianto", alamat: "Ciremai blok B6 no 12", jualan: "usaha jasa potong rambut", nominal: 0, noHp: "" },
+      { id: 14, nama: "Muwaffaq", alamat: "Pambuaran Tonggoh", jualan: "Takoyaki", nominal: 0, noHp: "" },
+      { id: 15, nama: "H. Sugandi", alamat: "Pancer", jualan: "Minuman", nominal: 10000, noHp: "" },
+      { id: 16, nama: "Rohman", alamat: "Pancer C04", jualan: "Asesoris", nominal: 10000, noHp: "" },
+      { id: 17, nama: "Rudi", alamat: "Kp. Ciaruten", jualan: "Cilor cemilan", nominal: 0, noHp: "" },
+      { id: 18, nama: "Sri muji rahayu", alamat: "papandayan blok A9/40", jualan: "siomay dan kue basah", nominal: 10000, noHp: "" },
+      { id: 19, nama: "Hikmah", alamat: "perum darmaga pratama blok q8 no 6", jualan: "sosis baso bakar tape uli", nominal: 0, noHp: "" },
+      { id: 20, nama: "wibilicious", alamat: "ciremai B2/36", jualan: "minuman dan makanan", nominal: 10000, noHp: "" },
+      { id: 21, nama: "Feby Herlina", alamat: "Pangrango Blok C7 no 16", jualan: "Bakso bakar", nominal: 10000, noHp: "" },
+      { id: 22, nama: "Yanthi Yulianti", alamat: "pangrango C21-1", jualan: "gorengan dan minuman", nominal: 10000, noHp: "" },
+      { id: 23, nama: "Dwi ayu saputri", alamat: "Pancer C7/29", jualan: "Ayam Kocak dan Risolis", nominal: 10000, noHp: "" },
+      { id: 24, nama: "Ibu Kansos", alamat: "Perumnas Ciremai", jualan: "Aneka Snack", nominal: 10000, noHp: "" },
+      { id: 25, nama: "Endah", alamat: "Perumnas Ciremai", jualan: "Pakaian", nominal: 10000, noHp: "" },
+      { id: 26, nama: "Bude Harno", alamat: "Perumnas Pancer", jualan: "Pecel dan Gorengan", nominal: 0, noHp: "" },
+      { id: 27, nama: "Karyanih", alamat: "Ciaruteun ilir", jualan: "Dimsum", nominal: 10000, noHp: "" },
+      { id: 28, nama: "Selvi", alamat: "Cemplang", jualan: "Pakaian", nominal: 10000, noHp: "" },
+      { id: 29, nama: "Apey", alamat: "Ciampea", jualan: "Sempol ayam", nominal: 10000, noHp: "" },
+      { id: 30, nama: "Anto", alamat: "Ciaruteun ilir", jualan: "Somay", nominal: 10000, noHp: "" },
+      { id: 31, nama: "Rika", alamat: "Cemplang", jualan: "Nasi bakar", nominal: 10000, noHp: "" },
+      { id: 32, nama: "Meli", alamat: "Cemplang", jualan: "Aneka Minuman", nominal: 10000, noHp: "" },
+      { id: 33, nama: "Rosi", alamat: "Ciaruteun", jualan: "Aneka Minuman", nominal: 10000, noHp: "" },
+      { id: 34, nama: "Aninda", alamat: "Cimanggu II", jualan: "Cireng kuah creamy", nominal: 10000, noHp: "" },
+      { id: 35, nama: "Bonang", alamat: "Jatake", jualan: "Batagor, Tahu crispy", nominal: 10000, noHp: "" },
+      { id: 36, nama: "Aef", alamat: "Cibadak", jualan: "Tahu gejrot", nominal: 10000, noHp: "" },
+      { id: 37, nama: "Pahri1", alamat: "Cimanggu I", jualan: "Maklor", nominal: 10000, noHp: "" },
+      { id: 38, nama: "Pahri2", alamat: "Cimanggu I", jualan: "Aneka Es dan Dimsum", nominal: 10000, noHp: "" },
+      { id: 39, nama: "Puput", alamat: "Leweung Kolot", jualan: "Cimory", nominal: 10000, noHp: "" },
+      { id: 40, nama: "Marno1", alamat: "Ciaruteun", jualan: "Baso", nominal: 10000, noHp: "" },
+      { id: 41, nama: "Marno2", alamat: "Ciaruteun", jualan: "Aneka ES", nominal: 10000, noHp: "" },
+      { id: 42, nama: "Udin", alamat: "Jatake", jualan: "Ketoprak", nominal: 10000, noHp: "" },
+      { id: 43, nama: "Yuda1", alamat: "Perumanas Ciremai", jualan: "Aneka Kopi dan Aneka es", nominal: 10000, noHp: "" },
+      { id: 44, nama: "Yuda2", alamat: "Perumanas Ciremai", jualan: "Cilok", nominal: 10000, noHp: "" },
+      { id: 45, nama: "Sarna", alamat: "Cemplang", jualan: "Aneka Kopi dan Aneka es", nominal: 10000, noHp: "" },
+      { id: 46, nama: "Supriadi", alamat: "Ciaruteun", jualan: "Baso malang", nominal: 10000, noHp: "" },
+      { id: 47, nama: "Supriyadi", alamat: "Leweung Kolot", jualan: "Dimsum", nominal: 10000, noHp: "" },
+      { id: 48, nama: "M Yunus", alamat: "Giri Mulya", jualan: "Aneka minuman", nominal: 10000, noHp: "" },
+      { id: 49, nama: "Rizki Nurul Hilmi", alamat: "perumnas dramaga", jualan: "Aneka Minuman", nominal: 10000, noHp: "" },
+      { id: 50, nama: "Nasi kuning ibu Tati", alamat: "Citoh", jualan: "Nasi kuning", nominal: 10000, noHp: "" },
+      { id: 51, nama: "WargaKHU Leuwiliang", alamat: "Leuwiliang", jualan: "Sembako", nominal: 0, noHp: "" },
+      { id: 52, nama: "Annisa Fitriani", alamat: "Kp. Cibatok Rt 03/01", jualan: "Es kopi dan Coklat", nominal: 0, noHp: "" },
+      { id: 53, nama: "vera", alamat: "cibungbulang", jualan: "pecel,ketoprak,nasi ayam dan es", nominal: 0, noHp: "" },
+      { id: 54, nama: "Atikah", alamat: "Cemplang", jualan: "dimsam dan corndog", nominal: 0, noHp: "" },
+      { id: 55, nama: "Bibah", alamat: "benteng ciampea", jualan: "tahu bakso, dimsam. Aneka minuman", nominal: 10000, noHp: "" },
+      { id: 56, nama: "Elis jumsih", alamat: "leweung kolot", jualan: "asesoris", nominal: 0, noHp: "" }
+    ];
+
+    // State Aplikasi
+    let pesertaList = [];
+    let chartInstances = { payment: null, category: null, location: null };
+    let pendingDeleteId = null;
+
+    // Cek apakah kredensial JSONBin sudah diisi atau masih placeholder
+    function isJsonBinConfigured() {
+      return (
+        JSONBIN_BIN_ID &&
+        JSONBIN_API_KEY &&
+        !JSONBIN_BIN_ID.startsWith("YOUR_") &&
+        !JSONBIN_API_KEY.startsWith("YOUR_") &&
+        JSONBIN_BIN_ID.trim().length > 5
+      );
+    }
+
+    // Update UI Indikator Sinkronisasi (Halus & Profesional)
+    function setSyncStatus(state, label) {
+      const badge = document.getElementById("sync-badge");
+      const dot = document.getElementById("sync-dot");
+      const text = document.getElementById("sync-text");
+      text.textContent = label;
+
+      badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ";
+      dot.className = "w-1.5 h-1.5 rounded-full ";
+
+      if (state === "syncing") {
+        badge.className += "bg-amber-500/15 text-amber-300 border-amber-500/30";
+        dot.className += "bg-amber-400 animate-ping";
+      } else if (state === "offline") {
+        badge.className += "bg-sky-500/15 text-sky-300 border-sky-500/30";
+        dot.className += "bg-sky-400";
+      } else {
+        badge.className += "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+        dot.className += "bg-emerald-400";
+      }
+    }
+
+    // Toast Notifikasi
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const bgClass = type === "error" ? "bg-red-900 border-red-700 text-white" : "bg-slate-900 border-slate-700 text-white";
+      const iconName = type === "error" ? "alert-circle" : "check-circle-2";
+      const iconColor = type === "error" ? "text-red-400" : "text-emerald-400";
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold transition-all duration-300 transform translate-y-2 opacity-0 ${bgClass}`;
+      toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 ${iconColor} shrink-0"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // DATABASE LAYER: JSONBIN.IO API V3 + LOCALSTORAGE FALLBACK
+    // =========================================================================
+    async function loadDatabase() {
+      setSyncStatus("syncing", "Memuat data...");
+
+      if (isJsonBinConfigured()) {
+        try {
+          const response = await fetch(`${JSONBIN_BASE_URL}/${JSONBIN_BIN_ID}/latest`, {
+            method: "GET",
+            headers: {
+              "X-Master-Key": JSONBIN_API_KEY,
+              "X-Access-Key": JSONBIN_API_KEY
+            }
+          });
+
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          const records = data?.record?.peserta || (Array.isArray(data?.record) ? data.record : null);
+
+          if (records && Array.isArray(records) && records.length > 0) {
+            pesertaList = records;
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(pesertaList));
+            setSyncStatus("synced", "Cloud Tersinkron");
+            return;
+          } else {
+            // Jika Bin JSONBin masih kosong, isi otomatis dengan 56 data awal
+            pesertaList = [...INITIAL_SEED_DATA];
+            await saveDatabase(true);
+            return;
+          }
+        } catch (err) {
+          console.warn("JSONBin tidak terjangkau, beralih ke cache lokal:", err);
+        }
+      }
+
+      // Fallback ke localStorage
+      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            pesertaList = parsed;
+            setSyncStatus(isJsonBinConfigured() ? "offline" : "synced", isJsonBinConfigured() ? "Mode Lokal" : "Database Aktif");
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // Seed awal jika benar-benar kosong
+      pesertaList = [...INITIAL_SEED_DATA];
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(pesertaList));
+      setSyncStatus("synced", "Database Aktif");
+    }
+
+    async function saveDatabase(isInitialSeed = false) {
+      // Selalu simpan ke localStorage instan
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(pesertaList));
+
+      if (isJsonBinConfigured()) {
+        setSyncStatus("syncing", "Menyimpan...");
+        try {
+          const payload = {
+            event: "LIST PENDAFTARAN BAZAR UMKM - KAJIAN AKBAR 05 DESEMBER 2026",
+            updatedAt: new Date().toISOString(),
+            peserta: pesertaList
+          };
+
+          const response = await fetch(`${JSONBIN_BASE_URL}/${JSONBIN_BIN_ID}`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Master-Key": JSONBIN_API_KEY,
+              "X-Access-Key": JSONBIN_API_KEY
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          setSyncStatus("synced", "Cloud Tersinkron");
+          if (!isInitialSeed) showToast("Perubahan tersimpan ke database cloud");
+        } catch (err) {
+          console.error("Gagal sinkron ke JSONBin:", err);
+          setSyncStatus("offline", "Tersimpan Lokal");
+          showToast("Tersimpan di perangkat (offline fallback)", "error");
+        }
+      } else {
+        setSyncStatus("synced", "Tersimpan");
+        if (!isInitialSeed) showToast("Data berhasil diperbarui");
+      }
+    }
+
+    // =========================================================================
+    // HELPER: KATEGORISASI PRODUK, WILAYAH & FORMAT RUPIAH
+    // =========================================================================
+    function formatRupiah(angka) {
+      return new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      }).format(angka || 0);
+    }
+
+    function detectCategory(jualanText) {
+      const t = (jualanText || "").toLowerCase();
+      if (t.includes("pakaian") || t.includes("asesoris") || t.includes("aksesoris")) {
+        return "Pakaian & Aksesoris";
+      }
+      if (t.includes("sembako") || t.includes("potong rambut") || t.includes("jasa")) {
+        return "Sembako & Jasa";
+      }
+      if (t.includes("dimsum") || t.includes("dinsam") || t.includes("dinsum") || t.includes("siomay") || t.includes("somay")) {
+        return "Dimsum & Siomay";
+      }
+      if (t.includes("nasi") || t.includes("mie ayam") || t.includes("pecel") || t.includes("ketoprak") || t.includes("baso") || t.includes("bakso malang")) {
+        return "Makanan Berat";
+      }
+      if (t.includes("risol") || t.includes("gorengan") || t.includes("bakaran") || t.includes("bakar") || t.includes("cilor") || t.includes("sempol") || t.includes("cireng") || t.includes("batagor") || t.includes("tahu") || t.includes("maklor") || t.includes("cilok") || t.includes("takoyaki") || t.includes("corndog") || t.includes("snack") || t.includes("cemilan") || t.includes("lumpia") || t.includes("kue") || t.includes("moci") || t.includes("sushi")) {
+        return "Cemilan & Gorengan";
+      }
+      if (t.includes("es") || t.includes("minuman") || t.includes("jus") || t.includes("kopi") || t.includes("water") || t.includes("sago") || t.includes("cimory") || t.includes("coklat")) {
+        return "Minuman & Es";
+      }
+      return "Cemilan & Gorengan";
+    }
+
+    function getCategoryBadgeStyle(cat) {
+      switch (cat) {
+        case "Minuman & Es": return "bg-sky-50 text-sky-700 border-sky-200";
+        case "Cemilan & Gorengan": return "bg-amber-50 text-amber-700 border-amber-200";
+        case "Dimsum & Siomay": return "bg-rose-50 text-rose-700 border-rose-200";
+        case "Makanan Berat": return "bg-emerald-50 text-emerald-700 border-emerald-200";
+        case "Pakaian & Aksesoris": return "bg-purple-50 text-purple-700 border-purple-200";
+        default: return "bg-slate-100 text-slate-700 border-slate-200";
+      }
+    }
+
+    function normalizeRegion(alamatText) {
+      const a = (alamatText || "").toLowerCase();
+      if (a.includes("ciarute")) return "Ciaruteun";
+      if (a.includes("pancer") || a.includes("pancar")) return "Pancer";
+      if (a.includes("cemplang")) return "Cemplang";
+      if (a.includes("ciremai") || a.includes("ceremai")) return "Perumnas Ciremai";
+      if (a.includes("papandayan")) return "Papandayan";
+      if (a.includes("dramaga") || a.includes("darmaga")) return "Dramaga";
+      if (a.includes("leweung")) return "Leweung Kolot";
+      if (a.includes("cimanggu")) return "Cimanggu";
+      if (a.includes("cibadak")) return "Cibadak";
+      if (a.includes("jatake")) return "Jatake";
+      if (a.includes("pangrango")) return "Pangrango";
+      if (a.includes("ciampea")) return "Ciampea";
+      return "Wilayah Lainnya";
+    }
+
+    // =========================================================================
+    // NAVIGASI TAB
+    // =========================================================================
+    function switchTab(tabName, presetFilterStatus = null) {
+      const viewDash = document.getElementById("view-dashboard");
+      const viewPeserta = document.getElementById("view-peserta");
+      const btnDash = document.getElementById("tab-btn-dashboard");
+      const btnPeserta = document.getElementById("tab-btn-peserta");
+
+      if (tabName === "dashboard") {
+        viewDash.classList.remove("hidden");
+        viewPeserta.classList.add("hidden");
+        btnDash.className = "flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm";
+        btnPeserta.className = "flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white";
+        renderDashboard();
+      } else {
+        viewDash.classList.add("hidden");
+        viewPeserta.classList.remove("hidden");
+        btnPeserta.className = "flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm";
+        btnDash.className = "flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white";
+        if (presetFilterStatus) {
+          document.getElementById("filter-status").value = presetFilterStatus;
+        }
+        renderTable();
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // RENDER DASHBOARD MONITORING & CHARTS
+    // =========================================================================
+    function renderDashboard() {
+      const totalPeserta = pesertaList.length;
+      const lunasItems = pesertaList.filter(p => Number(p.nominal) > 0);
+      const belumItems = pesertaList.filter(p => Number(p.nominal) <= 0);
+
+      const lunasCount = lunasItems.length;
+      const belumCount = belumItems.length;
+      const totalDana = lunasItems.reduce((acc, cur) => acc + Number(cur.nominal || 0), 0);
+      const targetDana = totalPeserta * 10000;
+      const sisaDana = belumCount * 10000;
+      const lunasPct = totalPeserta > 0 ? ((lunasCount / totalPeserta) * 100).toFixed(1) : "0.0";
+
+      // Update KPI DOM
+      document.getElementById("nav-count-badge").textContent = totalPeserta;
+      document.getElementById("kpi-total-peserta").textContent = totalPeserta;
+      document.getElementById("kpi-total-dana").textContent = formatRupiah(totalDana);
+      document.getElementById("kpi-target-dana").textContent = formatRupiah(targetDana);
+      document.getElementById("kpi-lunas-count").textContent = lunasCount;
+      document.getElementById("kpi-lunas-pct").textContent = `${lunasPct}%`;
+      document.getElementById("kpi-progress-bar").style.width = `${lunasPct}%`;
+      document.getElementById("kpi-sisa-dana").textContent = formatRupiah(sisaDana);
+      document.getElementById("kpi-belum-count").textContent = `${belumCount} UMKM`;
+      document.getElementById("unpaid-badge-header").textContent = `${belumCount} Peserta`;
+
+      // Render Daftar Pantauan Prioritas (Belum Lunas)
+      const priorityContainer = document.getElementById("unpaid-priority-list");
+      if (belumItems.length === 0) {
+        priorityContainer.innerHTML = `
+          <div class="py-10 text-center">
+            <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2">
+              <i data-lucide="party-popper" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-800">Alhamdulillah! Seluruh Peserta Sudah Lunas</p>
+            <p class="text-xs text-slate-500 mt-0.5">Tidak ada tunggakan biaya pendaftaran bazar.</p>
+          </div>
+        `;
+      } else {
+        priorityContainer.innerHTML = belumItems.map((item, idx) => {
+          const originalNo = pesertaList.findIndex(x => x.id === item.id) + 1;
+          return `
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/80 px-2 rounded-xl transition-colors">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">#${originalNo}</span>
+                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.nama)}</p>
+                  <span class="text-[11px] text-slate-500 truncate">• ${escapeHtml(item.alamat)}</span>
+                </div>
+                <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(item.jualan)}</p>
+              </div>
+              <button onclick="quickMarkPaid(${item.id})" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-all">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                <span>Tandai Lunas (Rp 10rb)</span>
+              </button>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Render Charts
+      updateCharts(lunasCount, belumCount);
+      lucide.createIcons();
+    }
+
+    function updateCharts(lunasCount, belumCount) {
+      // 1. Donut Chart Pembayaran
+      const ctxPay = document.getElementById("chartPayment").getContext("2d");
+      if (chartInstances.payment) chartInstances.payment.destroy();
+      chartInstances.payment = new Chart(ctxPay, {
+        type: "doughnut",
+        data: {
+          labels: ["Lunas (Rp 10.000)", "Belum Bayar"],
+          datasets: [{
+            data: [lunasCount, belumCount],
+            backgroundColor: ["#059669", "#f59e0b"],
+            borderColor: "#ffffff",
+            borderWidth: 3,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "68%",
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                usePointStyle: true,
+                padding: 16,
+                font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: "600" }
+              }
+            }
+          }
+        }
+      });
+
+      // 2. Horizontal Bar Chart Kategori Jualan
+      const catCounts = {
+        "Minuman & Es": 0,
+        "Cemilan & Gorengan": 0,
+        "Dimsum & Siomay": 0,
+        "Makanan Berat": 0,
+        "Pakaian & Aksesoris": 0,
+        "Sembako & Jasa": 0
+      };
+      pesertaList.forEach(p => {
+        const c = detectCategory(p.jualan);
+        catCounts[c] = (catCounts[c] || 0) + 1;
+      });
+
+      const sortedCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+      const ctxCat = document.getElementById("chartCategory").getContext("2d");
+      if (chartInstances.category) chartInstances.category.destroy();
+      chartInstances.category = new Chart(ctxCat, {
+        type: "bar",
+        data: {
+          labels: sortedCats.map(x => x[0]),
+          datasets: [{
+            label: "Jumlah UMKM",
+            data: sortedCats.map(x => x[1]),
+            backgroundColor: ["#0284c7", "#d97706", "#e11d48", "#059669", "#7c3aed", "#475569"],
+            borderRadius: 8,
+            barThickness: 22
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { precision: 0, font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 } },
+              grid: { color: "#f1f5f9" }
+            },
+            y: {
+              ticks: { font: { family: "'Plus Jakarta Sans', sans-serif", size: 11, weight: "600" } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+
+      // 3. Bar Chart Sebaran Wilayah
+      const regionMap = {};
+      pesertaList.forEach(p => {
+        const r = normalizeRegion(p.alamat);
+        regionMap[r] = (regionMap[r] || 0) + 1;
+      });
+      const topRegions = Object.entries(regionMap)
+        .filter(x => x[0] !== "Wilayah Lainnya")
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 7);
+
+      const ctxLoc = document.getElementById("chartLocation").getContext("2d");
+      if (chartInstances.location) chartInstances.location.destroy();
+      chartInstances.location = new Chart(ctxLoc, {
+        type: "bar",
+        data: {
+          labels: topRegions.map(x => x[0]),
+          datasets: [{
+            label: "Peserta",
+            data: topRegions.map(x => x[1]),
+            backgroundColor: "#0f172a",
+            hoverBackgroundColor: "#059669",
+            borderRadius: 6,
+            barThickness: 24
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0, font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 } },
+              grid: { color: "#f1f5f9" }
+            },
+            x: {
+              ticks: { font: { family: "'Plus Jakarta Sans', sans-serif", size: 10, weight: "600" } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // RENDER TABEL DATA PESERTA & FILTERING
+    // =========================================================================
+    function renderTable() {
+      const searchQuery = document.getElementById("search-input").value.toLowerCase().trim();
+      const statusFilter = document.getElementById("filter-status").value;
+      const categoryFilter = document.getElementById("filter-category").value;
+
+      const filtered = pesertaList
+        .map((item, index) => ({ ...item, nomorUrut: index + 1, kategori: detectCategory(item.jualan) }))
+        .filter(item => {
+          const matchSearch =
+            item.nama.toLowerCase().includes(searchQuery) ||
+            item.alamat.toLowerCase().includes(searchQuery) ||
+            item.jualan.toLowerCase().includes(searchQuery) ||
+            (item.noHp || "").toLowerCase().includes(searchQuery);
+
+          const isLunas = Number(item.nominal) > 0;
+          const matchStatus =
+            statusFilter === "all" ||
+            (statusFilter === "lunas" && isLunas) ||
+            (statusFilter === "belum" && !isLunas);
+
+          const matchCategory =
+            categoryFilter === "all" || item.kategori === categoryFilter;
+
+          return matchSearch && matchStatus && matchCategory;
+        });
+
+      document.getElementById("nav-count-badge").textContent = pesertaList.length;
+      document.getElementById("table-result-info").textContent = `Menampilkan ${filtered.length} dari ${pesertaList.length} peserta terdaftar`;
+
+      const tbody = document.getElementById("peserta-table-body");
+      const emptyState = document.getElementById("empty-state");
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        lucide.createIcons();
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      tbody.innerHTML = filtered.map(item => {
+        const isLunas = Number(item.nominal) > 0;
+        const catBadge = getCategoryBadgeStyle(item.kategori);
+        const cleanPhone = (item.noHp || "").replace(/[^0-9]/g, "");
+        const waPhone = cleanPhone.startsWith("0") ? "62" + cleanPhone.slice(1) : cleanPhone;
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition-colors group">
+            <td class="py-3.5 px-4 text-center font-bold text-slate-500 text-xs">${item.nomorUrut}</td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900">${escapeHtml(item.nama)}</div>
+            </td>
+            <td class="py-3.5 px-4 text-slate-600 text-xs sm:text-sm">${escapeHtml(item.alamat)}</td>
+            <td class="py-3.5 px-4">
+              <div class="text-slate-800 text-xs sm:text-sm font-medium">${escapeHtml(item.jualan)}</div>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${catBadge}">
+                ${item.kategori}
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <button onclick="togglePaymentStatus(${item.id})" title="Klik untuk ubah status bayar" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                isLunas
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                  : "bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
+              }">
+                <span class="w-1.5 h-1.5 rounded-full ${isLunas ? "bg-emerald-500" : "bg-amber-500"}"></span>
+                <span>${isLunas ? formatRupiah(item.nominal) : "Belum Bayar"}</span>
+              </button>
+            </td>
+            <td class="py-3.5 px-4 text-xs">
+              ${
+                cleanPhone
+                  ? `<a href="https://wa.me/${waPhone}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline bg-emerald-50 px-2.5 py-1 rounded-lg">
+                      <i data-lucide="phone" class="w-3 h-3"></i>
+                      <span>${escapeHtml(item.noHp)}</span>
+                    </a>`
+                  : `<span class="text-slate-400 italic">-</span>`
+              }
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openModal(${item.id})" title="Edit Peserta" class="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button onclick="openDeleteModal(${item.id})" title="Hapus Peserta" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      lucide.createIcons();
+    }
+
+    function resetFilters() {
+      document.getElementById("search-input").value = "";
+      document.getElementById("filter-status").value = "all";
+      document.getElementById("filter-category").value = "all";
+      renderTable();
+    }
+
+    // =========================================================================
+    // AKSI CRUD & QUICK ACTIONS
+    // =========================================================================
+    async function quickMarkPaid(id) {
+      const idx = pesertaList.findIndex(p => p.id === id);
+      if (idx === -1) return;
+      pesertaList[idx].nominal = 10000;
+      renderDashboard();
+      await saveDatabase();
+    }
+
+    async function togglePaymentStatus(id) {
+      const idx = pesertaList.findIndex(p => p.id === id);
+      if (idx === -1) return;
+      const current = Number(pesertaList[idx].nominal || 0);
+      pesertaList[idx].nominal = current > 0 ? 0 : 10000;
+      renderTable();
+      await saveDatabase();
+    }
+
+    // Modal Tambah / Edit
+    function openModal(id = null) {
+      const modal = document.getElementById("peserta-modal");
+      const title = document.getElementById("modal-title");
+      const formId = document.getElementById("form-id");
+      const formNama = document.getElementById("form-nama");
+      const formAlamat = document.getElementById("form-alamat");
+      const formJualan = document.getElementById("form-jualan");
+      const formStatus = document.getElementById("form-status");
+      const formNominal = document.getElementById("form-nominal");
+      const formNoHp = document.getElementById("form-nohp");
+
+      if (id) {
+        const item = pesertaList.find(p => p.id === id);
+        if (!item) return;
+        title.textContent = "Edit Data Peserta Bazar";
+        formId.value = item.id;
+        formNama.value = item.nama;
+        formAlamat.value = item.alamat;
+        formJualan.value = item.jualan;
+        formNoHp.value = item.noHp || "";
+
+        const nom = Number(item.nominal || 0);
+        if (nom === 10000) {
+          formStatus.value = "lunas";
+          formNominal.value = 10000;
+        } else if (nom === 0) {
+          formStatus.value = "belum";
+          formNominal.value = 0;
+        } else {
+          formStatus.value = "custom";
+          formNominal.value = nom;
+        }
+      } else {
+        title.textContent = "Tambah Peserta Bazar Baru";
+        formId.value = "";
+        formNama.value = "";
+        formAlamat.value = "";
+        formJualan.value = "";
+        formStatus.value = "lunas";
+        formNominal.value = 10000;
+        formNoHp.value = "";
+      }
+
+      toggleCustomNominal();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("peserta-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function toggleCustomNominal() {
+      const status = document.getElementById("form-status").value;
+      const customWrap = document.getElementById("custom-nominal-wrapper");
+      if (status === "custom") {
+        customWrap.classList.remove("hidden");
+      } else {
+        customWrap.classList.add("hidden");
+      }
+    }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      const idVal = document.getElementById("form-id").value;
+      const nama = document.getElementById("form-nama").value.trim();
+      const alamat = document.getElementById("form-alamat").value.trim();
+      const jualan = document.getElementById("form-jualan").value.trim();
+      const status = document.getElementById("form-status").value;
+      const noHp = document.getElementById("form-nohp").value.trim();
+
+      let nominal = 0;
+      if (status === "lunas") nominal = 10000;
+      else if (status === "belum") nominal = 0;
+      else nominal = Math.max(0, Number(document.getElementById("form-nominal").value || 0));
+
+      if (idVal) {
+        const idx = pesertaList.findIndex(p => p.id === Number(idVal));
+        if (idx !== -1) {
+          pesertaList[idx] = { ...pesertaList[idx], nama, alamat, jualan, nominal, noHp };
+        }
+      } else {
+        const nextId = pesertaList.length > 0 ? Math.max(...pesertaList.map(p => Number(p.id))) + 1 : 1;
+        pesertaList.push({ id: nextId, nama, alamat, jualan, nominal, noHp });
+      }
+
+      closeModal();
+      renderDashboard();
+      renderTable();
+      await saveDatabase();
+    }
+
+    // Modal Hapus
+    function openDeleteModal(id) {
+      const item = pesertaList.find(p => p.id === id);
+      if (!item) return;
+      pendingDeleteId = id;
+      document.getElementById("delete-modal-desc").textContent = `Anda akan menghapus "${item.nama}" (${item.alamat}) dari daftar peserta bazar.`;
+      const modal = document.getElementById("delete-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      lucide.createIcons();
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      const modal = document.getElementById("delete-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    document.getElementById("confirm-delete-btn").addEventListener("click", async () => {
+      if (pendingDeleteId === null) return;
+      pesertaList = pesertaList.filter(p => p.id !== pendingDeleteId);
+      closeDeleteModal();
+      renderDashboard();
+      renderTable();
+      await saveDatabase();
+    });
+
+    // Export CSV
+    function exportToCSV() {
+      const headers = ["NO", "NAMA", "ALAMAT", "JUALAN", "KATEGORI", "KETERANGAN", "NOMINAL", "NO_HP"];
+      const rows = pesertaList.map((p, idx) => {
+        const nom = Number(p.nominal || 0);
+        const ket = nom > 0 ? `Rp ${nom.toLocaleString("id-ID")}` : "Belum Bayar";
+        return [
+          idx + 1,
+          `"${(p.nama || "").replace(/"/g, '""')}"`,
+          `"${(p.alamat || "").replace(/"/g, '""')}"`,
+          `"${(p.jualan || "").replace(/"/g, '""')}"`,
+          `"${detectCategory(p.jualan)}"`,
+          `"${ket}"`,
+          nom,
+          `"${(p.noHp || "-").replace(/"/g, '""')}"`
+        ].join(",");
+      });
+
+      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", "Data_Bazar_UMKM_Kajian_Akbar_05_Des_2026.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("File CSV berhasil diunduh");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // INISIALISASI APLIKASI SAAT HALAMAN DIMUAT
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", async () => {
+      lucide.createIcons();
+      await loadDatabase();
+      renderDashboard();
+      renderTable();
+    });
+  </script>
+</body>
+</html>
+```
